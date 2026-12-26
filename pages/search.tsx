@@ -10,22 +10,29 @@ import { SEO } from "@/components/utils/SEO";
 import { Config } from "@/data/config";
 import { isEmptyString } from "@/lib/utils";
 import type { TSearchResultItem } from "@/types/docs.type";
-import axios from "axios";
 import { isArray } from "lodash";
-import type { GetServerSideProps } from "next";
 import { SiteLinksSearchBoxJsonLd } from "next-seo";
+import { useRouter } from "next/router";
 import { useState } from "react";
 
-type SearchPageProps = { query: string | null };
-
-export default function SearchPage(props: SearchPageProps) {
+export default function SearchPage() {
+  const router = useRouter();
+  const q = router.query.q;
+  const query = isArray(q) ? q.join(" ") : (q ?? null);
   const [searchResult, setSearchResult] = useState<TSearchResultItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
 
-  const fetchSearchAPI = (param: string): Promise<TSearchResultItem[]> => {
+  // Search runs in the browser against the prebuilt index, so no server is needed.
+  const searchPosts = async (word: string): Promise<TSearchResultItem[]> => {
     setIsLoading(true);
-    return axios.get<TSearchResultItem[]>(`/api/search/${param}`).then((response) => response.data);
+    const { SearchIndex } = await import("@/lib/search");
+    return SearchIndex.search(word).map((item) => ({
+      id: item.id,
+      title: item.title,
+      summary: item.summary,
+      tags: item.tags,
+    }));
   };
 
   const handleSearch = (word: string) => {
@@ -43,7 +50,7 @@ export default function SearchPage(props: SearchPageProps) {
       });
       return;
     }
-    fetchSearchAPI(word)
+    searchPosts(word)
       .then((data) => {
         setSearchResult(data);
         if (data.length === 0) {
@@ -54,7 +61,7 @@ export default function SearchPage(props: SearchPageProps) {
         }
       })
       .catch(() => {
-        toast({ title: "Network Error", description: "Please try it later." });
+        toast({ title: "Search Error", description: "Please try it later." });
       })
       .finally(() => {
         setIsLoading(false);
@@ -77,16 +84,15 @@ export default function SearchPage(props: SearchPageProps) {
       />
       <ContentContainer>
         <PageTitle>{"SEARCH POSTS"}</PageTitle>
-        <SearchInput isLoading={isLoading} handleSearch={handleSearch} word={props.query} />
+        <SearchInput
+          key={router.isReady ? "ready" : "loading"}
+          isLoading={isLoading}
+          handleSearch={handleSearch}
+          word={query}
+        />
         <SearchResultList searchResult={searchResult} />
       </ContentContainer>
       <Footer />
     </Page>
   );
 }
-
-export const getServerSideProps: GetServerSideProps<SearchPageProps> = async (context) => {
-  let query = context.query.q;
-  if (isArray(query)) query = query.join(" ");
-  return { props: { query: query ?? null } };
-};
