@@ -33,6 +33,8 @@ jobs:
         run: |
           cd out
           test -f index.html
+          # Pxxl cannot publish file names containing "+" (the C++ tag page), so leave them out.
+          find . -depth -name '*+*' -exec rm -rf {} \;
           # Tell Pxxl this branch is ready-made HTML, nothing to build.
           printf '[build]\nlanguage = "html"\noutputDirectory = "."\n' > pxxl.toml
           git init -q -b pxxl-static
