@@ -1,0 +1,6 @@
+# Pxxl: publish as a free static site (Next.js static export).
+[build]
+packageManager = "pnpm"
+installCommand = "pnpm install --no-frozen-lockfile"
+buildCommand = "STATIC_EXPORT=true pnpm build"
+outputDirectory = "out"
