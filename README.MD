@@ -6,7 +6,7 @@
   <a href="./README.MD">English</a> |
   <a href="./README-CN.MD">简体中文</a>
 </div>
-
+<!-- auto-deploy check 2026-12-26 -->
 ---
 
 [![GitHub Repo stars](https://img.shields.io/github/stars/PrinOrange/nextjs-lexical-blog?style=social)](https://github.com/PrinOrange/nextjs-lexical-blog)
