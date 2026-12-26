@@ -1,0 +1,41 @@
+# Builds the blog as a static site on every push to main and puts the result on
+# the pxxl-static branch. Pxxl watches that branch and publishes it.
+name: Publish to Pxxl
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pxxl-publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build
+        env:
+          STATIC_EXPORT: "true"
+      - name: Push the built site to pxxl-static
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          test -f index.html
+          git init -q -b pxxl-static
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "Build of ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pxxl-static
