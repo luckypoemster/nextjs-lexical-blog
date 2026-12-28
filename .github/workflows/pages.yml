@@ -1,0 +1,56 @@
+# Publishes the blog to GitHub Pages on every push to main:
+# https://luckypoemster.github.io/nextjs-lexical-blog/
+# The sub-path changes below happen only inside this build, so other hosts are unaffected.
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - name: Adjust paths for the /repo/ sub-path
+        env:
+          REPO: ${{ github.event.repository.name }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          sed -i "s#const nextConfig = {#&\n  basePath: \"/$REPO\",#" next.config.js
+          sed -i "s#SiteDomain: \"[^\"]*\"#SiteDomain: \"$OWNER.github.io/$REPO\"#" data/config.ts
+          sed -i "s#<Head />#<Head><link rel=\"icon\" href=\"/$REPO/favicon.ico\" /></Head>#" pages/_document.tsx
+          # Plain image paths (site settings, about page, posts) need the prefix too.
+          grep -rlF '/images/' data components pages | xargs -r sed -i "s#\([\"'(= ]\)/images/#\1/$REPO/images/#g"
+          grep -q "basePath: \"/$REPO\"" next.config.js
+      - run: pnpm build
+        env:
+          STATIC_EXPORT: "true"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
