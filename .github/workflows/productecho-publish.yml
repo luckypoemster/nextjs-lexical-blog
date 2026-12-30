@@ -42,7 +42,7 @@ jobs:
           const fs = require('fs');
           const path = require('path');
           const root = '/tmp/pe/site';
-          const toFile = '<script>(function(){var p=location.pathname;if(p!=="/"&&!/\\.html$/.test(p)){window.stop();location.replace(p.replace(/\\/?$/,"/")+"index.html"+location.search+location.hash)}})()</script>';
+          const toFile = '<script>(function(){var p=location.pathname;if(p!=="/"&&!/\\.html$/.test(p)){window.stop();location.replace(p.replace(/\\+/g,"%2B").replace(/\\/?$/,"/")+"index.html"+location.search+location.hash)}})()</script>';
           const toClean = '<script>(function(){var p=location.pathname;if(/\\/index\\.html$/.test(p))history.replaceState(null,"",p.slice(0,-10)+location.search+location.hash)})()</script>';
           (function walk(dir) {
             for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
