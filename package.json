@@ -17,8 +17,6 @@
     "build:turbo": "npx turbo build",
     "build": "next build",
     "prebuild": "node scripts/build-search-index.mjs && node scripts/build-posts-data.mjs && node scripts/build-rss.mjs",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "start": "next start",
     "format": "npx biome format --write . && npx autocorrect --fix",
     "lint": "npx biome lint",
@@ -91,7 +89,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "1.8.3",
-    "@opennextjs/cloudflare": "^1.15.0",
     "@tailwindcss/typography": "^0.5.15",
     "@types/archiver": "^6.0.2",
     "canvas": "file:./stubs/canvas",
