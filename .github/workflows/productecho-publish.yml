@@ -35,7 +35,27 @@ jobs:
           test -f out/index.html
           mkdir -p /tmp/pe
           cp -R out /tmp/pe/site
-          cp out/index.html /tmp/pe/index.html
+          # ProductEcho's CDN does not serve folder/index.html for /folder/: it
+          # answers with the home page. Send those requests to the real file, then
+          # put the clean address back before the app starts.
+          node - <<'JS'
+          const fs = require('fs');
+          const path = require('path');
+          const root = '/tmp/pe/site';
+          const toFile = '<script>(function(){var p=location.pathname;if(p!=="/"&&!/\\.html$/.test(p)){window.stop();location.replace(p.replace(/\\/?$/,"/")+"index.html"+location.search+location.hash)}})()</script>';
+          const toClean = '<script>(function(){var p=location.pathname;if(/\\/index\\.html$/.test(p))history.replaceState(null,"",p.slice(0,-10)+location.search+location.hash)})()</script>';
+          (function walk(dir) {
+            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+              const f = path.join(dir, e.name);
+              if (e.isDirectory()) walk(f);
+              else if (e.name === 'index.html') {
+                const tag = dir === root ? toFile : toClean;
+                fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/<head[^>]*>/, (h) => h + tag));
+              }
+            }
+          })(root);
+          JS
+          cp /tmp/pe/site/index.html /tmp/pe/index.html
           cd /tmp/pe
           # ProductEcho only treats a project as static when it looks like a Vite
           # app, so wrap the ready-made HTML in one whose build just copies it.
