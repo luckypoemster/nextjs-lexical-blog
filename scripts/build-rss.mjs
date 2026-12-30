@@ -1,6 +1,7 @@
 // Prebuild script: generates public/rss.xml at build time (Node.js).
 // Previously done in getStaticProps, but MDX serialize uses eval which is
 // unavailable on Cloudflare Workers.
+import "./production-env.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

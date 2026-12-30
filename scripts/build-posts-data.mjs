@@ -6,6 +6,7 @@
 //   - raw markdown content per post
 //   - serialized MDX (compiledSource) per post, using the same plugins as pages/blog/[id].tsx
 //   - table-of-contents per post
+import "./production-env.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
