@@ -15,7 +15,7 @@
     "dev": "next dev",
     "dev:turbo": "npx turbo dev",
     "build:turbo": "npx turbo build",
-    "build": "next build",
+    "build": "NODE_ENV=production next build",
     "prebuild": "node scripts/build-search-index.mjs && node scripts/build-posts-data.mjs && node scripts/build-rss.mjs",
     "start": "next start",
     "format": "npx biome format --write . && npx autocorrect --fix",
