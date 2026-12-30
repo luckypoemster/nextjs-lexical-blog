@@ -1,6 +1,7 @@
 # Builds the blog as a static site on every push to main and puts the result on
 # the productecho-static branch. ProductEcho watches that branch and serves it
-# from its CDN (static mode does not use account credit).
+# from its CDN (static mode does not use account credit). The older "nlb"
+# container app there is paused; resuming it would use credit again.
 name: Publish to ProductEcho
 
 on:
