@@ -1,0 +1,51 @@
+# Builds the blog as a static site on every push to main and puts the result on
+# the productecho-static branch. ProductEcho watches that branch and serves it
+# from its CDN (static mode does not use account credit).
+name: Publish to ProductEcho
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: productecho-publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build
+        env:
+          STATIC_EXPORT: "true"
+      - name: Push the built site to productecho-static
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f out/index.html
+          mkdir -p /tmp/pe
+          cp -R out /tmp/pe/site
+          cp out/index.html /tmp/pe/index.html
+          cd /tmp/pe
+          # ProductEcho only treats a project as static when it looks like a Vite
+          # app, so wrap the ready-made HTML in one whose build just copies it.
+          printf '%s\n' '{' '  "name": "nlb-static",' '  "private": true,' '  "type": "module",' '  "scripts": { "build": "rm -rf dist && cp -R site dist" },' '  "devDependencies": { "vite": "^6.0.0" }' '}' > package.json
+          printf 'export default {}\n' > vite.config.js
+          # Keep Vercel from trying to deploy this branch.
+          printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json
+          git init -q -b productecho-static
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "Build of ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" productecho-static
