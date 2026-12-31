@@ -43,8 +43,11 @@ jobs:
           const fs = require('fs');
           const path = require('path');
           const root = '/tmp/pe/site';
-          const toFile = '<script>(function(){var p=location.pathname;if(p!=="/"&&!/\\.html$/.test(p)){window.stop();location.replace(p.replace(/\\+/g,"%2B").replace(/\\/?$/,"/")+"index.html"+location.search+location.hash)}})()</script>';
-          const toClean = '<script>(function(){var p=location.pathname;if(/\\/index\\.html$/.test(p))history.replaceState(null,"",p.slice(0,-10)+location.search+location.hash)})()</script>';
+          // The CDN lets browsers keep these pages for a year, so give every build
+          // its own address to stop an old copy (an old post list) being reused.
+          const run = process.env.GITHUB_RUN_ID + '.' + process.env.GITHUB_RUN_ATTEMPT;
+          const toFile = '<script>(function(){var p=location.pathname;if(p!=="/"&&!/\\.html$/.test(p)){window.stop();var q=location.search;location.replace(p.replace(/\\+/g,"%2B").replace(/\\/?$/,"/")+"index.html"+q+(q?"&":"?")+"_v=' + run + '"+location.hash)}})()</script>';
+          const toClean = '<script>(function(){var p=location.pathname;if(/\\/index\\.html$/.test(p))history.replaceState(null,"",p.slice(0,-10)+location.search.replace(/([?&])_v=[^&]*(&|$)/,function(m,a,b){return b?a:""})+location.hash)})()</script>';
           (function walk(dir) {
             for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
               const f = path.join(dir, e.name);
