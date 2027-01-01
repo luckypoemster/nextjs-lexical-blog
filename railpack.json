@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "packages": {
+    "node": "22"
+  },
+  "steps": {
+    "build": {
+      "variables": {
+        "STATIC_EXPORT": "true"
+      }
+    }
+  }
+}
